@@ -1,0 +1,54 @@
+services:
+  redis:
+    build:
+      context: .
+      dockerfile: buildfiles/redis/Dockerfile
+      args:
+        REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis:/data
+
+
+  db:
+    build:
+      context: .
+      dockerfile: buildfiles/postgres/Dockerfile
+    restart: on-failure
+    env_file:
+      - .env
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  bot:
+    build:
+      context: .
+      dockerfile: buildfiles/bot/Dockerfile
+    env_file:
+      - .env
+    restart: always
+    depends_on:
+      - db
+      - redis
+    extra_hosts:
+      - "myvpn.local:host-gateway"
+
+  migrate:
+    build:
+      context: .
+      dockerfile: buildfiles/migrations/Dockerfile
+    env_file:
+      - .env
+    depends_on:
+      - db
+    restart: "no"
+
+volumes:
+  pgdata:
+  redis:
